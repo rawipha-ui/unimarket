@@ -1310,10 +1310,11 @@ function renderRelatedProducts() {
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-// ดึงข้อมูลสินค้าจาก Firestore มาแสดงแบบ Real-time
 onSnapshot(collection(db, "products"), (snapshot) => {
+    // แทนที่ข้อมูลใหม่ทั้งหมดลงในตัวแปร products โดยตรงทันที
     window.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    products = window.products; // เชื่อมข้อมูลเข้าตัวแปรหลัก
+    products = window.products; 
+    
     if (typeof renderProducts === "function") {
         renderProducts();
     }
