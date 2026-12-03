@@ -1089,64 +1089,63 @@ function renderRelatedProducts() {
     document.getElementById('imagePreviewContainer').innerHTML = '';
   }
 
- function handleCreateOrUpdateProduct(e) {
+  function handleCreateOrUpdateProduct(e) {
     e.preventDefault();
     const editId = document.getElementById('editProductId').value;
-    const title = document.getElementById('sellTitle').value;
-    const price = Number(document.getElementById('sellPrice').value);
-    const category = document.getElementById('sellCategory').value;
-    const deliveryType = document.getElementById('sellDeliveryType').value;
-    const pickupLocation = document.getElementById('sellPickupLocation').value || '';
-    const seller = document.getElementById('sellSeller').value;
-    const contact = document.getElementById('sellContact').value;
-    const pin = document.getElementById('sellPin').value;
-    const desc = document.getElementById('sellDesc').value;
+    const inputUrl = document.getElementById('sellImage').value;
 
-    if (editId) {
-        // กรณีเป็นการ "แก้ไขสินค้าเดิม"
-        products = products.map(p => {
-            if (String(p.id) === String(editId)) {
-                return { 
-                    ...p, 
-                    title, 
-                    price, 
-                    category, 
-                    deliveryType, 
-                    pickupLocation, 
-                    seller, 
-                    contact, 
-                    pin, 
-                    desc 
-                };
-            }
-            return p;
-        });
-        showToast('แก้ไขสินค้าสำเร็จ!', 'success');
+    let imageList = [];
+    if (uploadedImagesBase64.length > 0) {
+      imageList = uploadedImagesBase64;
+    } else if (inputUrl) {
+      imageList = [inputUrl];
     } else {
-        // กรณี "สร้างสินค้าใหม่" (ต้องใช้ Date.now() เป็นไอดีใหม่ที่ไม่ซ้ำใครเสมอ)
-        const newProduct = {
-            id: Date.now(),
-            title,
-            price,
-            category,
-            deliveryType,
-            pickupLocation,
-            seller,
-            contact,
-            pin,
-            desc,
-            images: uploadedImagesBase64.length > 0 ? uploadedImagesBase64 : [document.getElementById('sellImage').value || 'https://via.placeholder.com/300'],
-            issold: false,
-            comments: []
-        };
-        products.unshift(newProduct); // นำสินค้าใหม่ไปไว้บนสุด
-        showToast('โพสต์ลงขายสินค้าสำเร็จ!', 'success');
+      imageList = ['https://images.unsplash.com/photo-1560343090-f0409e92791a?w=400'];
     }
 
-    saveProductsToStorage();
-    renderProducts();
-    closeSellModal();
-}
+    if (editId) {
+      const index = products.findIndex(p => p.id === Number(editId));
+      if (index !== -1) {
+        products[index] = {
+          ...products[index],
+          title: document.getElementById('sellTitle').value,
+          price: Number(document.getElementById('sellPrice').value),
+          category: document.getElementById('sellCategory').value,
+          deliveryType: document.getElementById('sellDeliveryType').value,
+          pickupLocation: document.getElementById('sellPickupLocation').value,
+          seller: document.getElementById('sellSeller').value,
+          contact: document.getElementById('sellContact').value,
+          pin: document.getElementById('sellPin').value,
+          image: imageList[0],
+          images: imageList,
+          desc: document.getElementById('sellDesc').value
+        };
+        showToast('แก้ไขข้อมูลสินค้าเรียบร้อยแล้ว!', 'success');
+      }
+    } else {
+      const newProduct = {
+        id: Date.now(),
+        title: document.getElementById('sellTitle').value,
+        price: Number(document.getElementById('sellPrice').value),
+        category: document.getElementById('sellCategory').value,
+        deliveryType: document.getElementById('sellDeliveryType').value,
+        pickupLocation: document.getElementById('sellPickupLocation').value,
+        seller: document.getElementById('sellSeller').value,
+        contact: document.getElementById('sellContact').value,
+        pin: document.getElementById('sellPin').value,
+        image: imageList[0],
+        images: imageList,
+        desc: document.getElementById('sellDesc').value,
+        comments: [],
+        isSold: false
+      };
+      products.unshift(newProduct);
+      showToast('โพสต์ลงขายสินค้าเรียบร้อยแล้ว!', 'success');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
     saveProductsToStorage();
     renderProducts();
     closeSellModal();
