@@ -859,6 +859,31 @@ function renderRelatedProducts() {
         container.innerHTML = `<p class="text-xs text-slate-400 italic">ยังไม่มีคอมเมนต์สอบถาม เป็นคนแรกที่ทักถามผู้ขายเลย!</p>`;
         return;
     }
+    function deleteProductPrompt() {
+    if (!activeModalProduct) return;
+
+    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
+    if (inputPin === null) return; // กดยกเลิก
+
+    if (inputPin === String(activeModalProduct.pin)) {
+        // ใช้ filter เพื่อตัดสินค้าที่มี id ตรงกันออก (ห้ามนำมาบวกเพิ่มเด็ดขาด)
+        products = products.filter(p => p && p.id !== activeModalProduct.id);
+        
+        // บันทึกข้อมูลใหม่ลง LocalStorage ทันที
+        saveProductsToStorage();
+        
+        // หากเชื่อมต่อฐานข้อมูล Firebase ให้สั่งลบใน Firebase ด้วย
+        if (typeof window.deleteProductFromFirebase === 'function') {
+            window.deleteProductFromFirebase(activeModalProduct.id);
+        }
+
+        closeProductModal();
+        renderProducts();
+        showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
+    } else {
+        showToast('รหัส PIN ไม่ถูกต้อง ไม่สามารถลบสินค้าได้', 'error');
+    }
+}
 
     container.innerHTML = comments.map(c => `
         <div class="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
