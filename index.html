@@ -1169,18 +1169,6 @@ function deleteProductPrompt() {
         showToast('รหัส PIN ไม่ถูกต้อง ไม่สามารถลบสินค้าได้', 'error');
     }
 }
-      return;
-    }
-    const total = cart.reduce((sum, item) => sum + item.price, 0);
-    document.getElementById('paymentAmountText').innerText = `฿${total.toLocaleString()}`;
-    
-    const promptpayId = '0812345678';
-    document.getElementById('paymentQrImg').src = `https://promptpay.io/${promptpayId}/${total}.png`;
-
-    toggleCartDrawer();
-    document.getElementById('paymentModal').classList.remove('hidden');
-  }
-
   function closePaymentModal() {
     document.getElementById('paymentModal').classList.add('hidden');
   }
