@@ -895,8 +895,7 @@ function openProductModal(productId) {
 }
 
   
-// ฟังก์ชันลบสินค้าแบบสมบูรณ์
-function deleteProductPrompt(targetId) {
+window.deleteProductPrompt = function(targetId) {
     const idToDelete = targetId || (activeModalProduct ? activeModalProduct.id : null);
 
     if (!idToDelete) {
@@ -919,7 +918,7 @@ function deleteProductPrompt(targetId) {
     } else {
         alert('❌ รหัส PIN ไม่ถูกต้อง!');
     }
-}
+};
     
     container.innerHTML = comments.map(c => `
         <div class="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
