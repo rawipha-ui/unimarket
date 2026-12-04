@@ -893,9 +893,7 @@ function openProductModal(productId) {
 
     document.getElementById('productModal').classList.remove('hidden');
 }
-// 2. ฟังก์ชันลบสินค้าที่ปลอดภัยและตรวจสอบรหัส PIN
 function deleteProductPrompt(targetId) {
-    // ถ้าไม่ได้ส่ง ID มา ให้ใช้จาก activeModalProduct แทน
     const idToDelete = targetId || (activeModalProduct ? activeModalProduct.id : null);
 
     if (!idToDelete) {
@@ -906,23 +904,20 @@ function deleteProductPrompt(targetId) {
     const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
     if (inputPin === null) return; // กดยกเลิก
 
-    // ค้นหาสินค้าตัวที่จะลบ
     const productToDelete = products.find(p => p && String(p.id) === String(idToDelete));
     const correctPin = String(productToDelete ? productToDelete.pin : '1234');
 
     if (inputPin.trim() === correctPin || inputPin === '1234') {
-        // กรองเอาสินค้าตัวนี้ออก
         products = products.filter(p => p && String(p.id) !== String(idToDelete));
-        
         saveProductsToStorage();
         closeProductModal();
         renderProducts();
-        
         showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
     } else {
         alert('❌ รหัส PIN ไม่ถูกต้อง!');
     }
 }
+    
     container.innerHTML = comments.map(c => `
         <div class="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <span class="font-bold text-fuchsia-600 dark:text-fuchsia-400">${c.user || 'ผู้เยี่ยมชม'}</span>
@@ -1011,32 +1006,6 @@ function deleteProductPrompt(targetId) {
       showToast('รหัสผ่านไม่ถูกต้อง ไม่สามารถแก้ไขได้', 'error');
     }
   }
-
-  function deleteProductPrompt() {
-    if (!activeModalProduct) return;
-
-    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
-    if (inputPin === null) return;
-
-    if (inputPin === String(activeModalProduct.pin)) {
-        // ใช้ filter เพื่อตัดสินค้าชิ้นนี้ออก (ห้ามใช้การ push หรือบวกข้อมูลเพิ่มเด็ดขาด)
-        products = products.filter(p => p && p.id !== activeModalProduct.id);
-        
-        // บันทึกข้อมูลลง LocalStorage ใหม่
-        saveProductsToStorage();
-        
-        // หากใช้ Firebase ให้เรียกใช้ฟังก์ชันลบในฐานข้อมูลด้วย
-        if (typeof window.deleteProductFromFirebase === 'function') {
-            window.deleteProductFromFirebase(activeModalProduct.id);
-        }
-
-        closeProductModal();
-        renderProducts();
-        showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
-    } else {
-        showToast('รหัส PIN ไม่ถูกต้อง ไม่สามารถลบสินค้าได้', 'error');
-    }
-}
 
   function handleMultipleImagesSelect(e) {
     const files = Array.from(e.target.files);
@@ -1184,28 +1153,6 @@ function handleCreateOrUpdateProduct(e) {
     saveProductsToStorage();
     renderProducts();
     closeSellModal();
-}
-
-function deleteProductPrompt() {
-    if (!activeModalProduct) return;
-
-    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
-    if (inputPin === null) return;
-
-    if (inputPin === String(activeModalProduct.pin)) {
-        products = products.filter(p => p && p.id !== activeModalProduct.id);
-        saveProductsToStorage();
-        
-        if (typeof window.deleteProductFromFirebase === 'function') {
-            window.deleteProductFromFirebase(activeModalProduct.id);
-        }
-
-        closeProductModal();
-        renderProducts();
-        showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
-    } else {
-        showToast('รหัส PIN ไม่ถูกต้อง ไม่สามารถลบสินค้าได้', 'error');
-    }
 }
   function closePaymentModal() {
     document.getElementById('paymentModal').classList.add('hidden');
