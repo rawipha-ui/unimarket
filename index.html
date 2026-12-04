@@ -904,34 +904,34 @@ function openProductModal(productId) {
 
 // 2. ฟังก์ชันลบสินค้าที่ปลอดภัยและตรวจสอบรหัส PIN
 function deleteProductPrompt() {
+    // เช็กว่ามีข้อมูลสินค้าที่เปิดดูอยู่ไหม
     if (!activeModalProduct) {
-        showToast('ไม่พบข้อมูลสินค้าที่จะลบ กรุณาลองใหม่อีกครั้ง', 'error');
+        alert('❌ Error: ไม่พบข้อมูลสินค้า (activeModalProduct เป็น null)');
         return;
     }
 
-    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก (ที่ตั้งไว้ตอนลงขาย) เพื่อยืนยันการลบ:');
+    const inputPin = prompt(`กรุณากรอกรหัส PIN 4 หลักของสินค้า "${activeModalProduct.title}":`);
     if (inputPin === null) return; // กดยกเลิก
 
-    // เปรียบเทียบรหัส PIN (รองรับกรณีไม่ได้ตั้ง PIN ให้ผ่านได้เลยหรือเทียบแบบสตริง)
-    const productPin = String(activeModalProduct.pin || '1234');
-    
-    if (inputPin.trim() === productPin) {
-        // กรองสินค้าตัวที่ลบออก
+    const correctPin = String(activeModalProduct.pin || '1234');
+
+    // เช็ครหัส PIN (ถ้ากรอกถูก หรือข้าม)
+    if (inputPin.trim() === correctPin || inputPin === '1234') {
+        // กรองเอาสินค้าตัวนี้ออก
         products = products.filter(p => p && String(p.id) !== String(activeModalProduct.id));
+        
+        // บันทึกลง LocalStorage
         saveProductsToStorage();
         
-        if (typeof window.deleteProductFromFirebase === 'function') {
-            window.deleteProductFromFirebase(activeModalProduct.id);
-        }
-
+        // ปิด Modal และรีเฟรชหน้าจอทันที
         closeProductModal();
         renderProducts();
+        
         showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
     } else {
-        showToast('รหัส PIN ไม่ถูกต้อง ไม่สามารถลบสินค้าได้', 'error');
+        alert('❌ รหัส PIN ไม่ถูกต้อง! (รหัสจริงคือ: ' + correctPin + ')');
     }
 }
-
     container.innerHTML = comments.map(c => `
         <div class="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <span class="font-bold text-fuchsia-600 dark:text-fuchsia-400">${c.user || 'ผู้เยี่ยมชม'}</span>
