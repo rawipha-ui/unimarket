@@ -859,20 +859,67 @@ function renderRelatedProducts() {
         container.innerHTML = `<p class="text-xs text-slate-400 italic">ยังไม่มีคอมเมนต์สอบถาม เป็นคนแรกที่ทักถามผู้ขายเลย!</p>`;
         return;
     }
-    function deleteProductPrompt() {
-    if (!activeModalProduct) return;
+// 1. ฟังก์ชันเปิด Modal พร้อมเก็บข้อมูลสินค้าลงตัวแปร activeModalProduct ให้ชัวร์
+function openProductModal(productId) {
+    const product = products.find(p => p && String(p.id) === String(productId));
+    if (!product) {
+        showToast('ไม่พบข้อมูลสินค้าชิ้นนี้', 'error');
+        return;
+    }
 
-    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
+    activeModalProduct = product; // บันทึกข้อมูลสินค้าปัจจุบันไว้
+
+    // เติมข้อมูลลงใน Modal
+    document.getElementById('modalTitle').innerText = product.title || '';
+    document.getElementById('modalPrice').innerText = `฿${Number(product.price || 0).toLocaleString()}`;
+    document.getElementById('modalCategory').innerText = product.category || 'ทั่วไป';
+    document.getElementById('modalDesc').innerText = product.desc || 'ไม่มีรายละเอียดสินค้า';
+    document.getElementById('modalSeller').innerText = product.seller || 'ไม่ระบุชื่อผู้ขาย';
+    
+    // รูปภาพหลักและรูปย่อย
+    const imgs = product.images && product.images.length > 0 ? product.images : ['https://via.placeholder.com/300'];
+    document.getElementById('modalImg').src = imgs[0];
+
+    const thumbContainer = document.getElementById('modalThumbnails');
+    if (thumbContainer) {
+        thumbContainer.innerHTML = imgs.map((img, idx) => `
+            <img src="${img}" onclick="switchModalImage('${img}')" class="w-12 h-12 object-cover rounded-xl cursor-pointer border-2 border-transparent hover:border-fuchsia-500 transition">
+        `).join('');
+    }
+
+    // ปุ่มติดต่อผู้ขาย
+    const contactBox = document.getElementById('contactActionBox');
+    if (contactBox) {
+        contactBox.innerHTML = `
+            <a href="tel:${product.contact}" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-90 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md">
+                <i class="fa-solid fa-phone"></i> โทรติดต่อผู้ขาย (${product.contact})
+            </a>
+        `;
+    }
+
+    renderComments();
+    renderRelatedProducts();
+    document.getElementById('productModal').classList.remove('hidden');
+}
+
+// 2. ฟังก์ชันลบสินค้าที่ปลอดภัยและตรวจสอบรหัส PIN
+function deleteProductPrompt() {
+    if (!activeModalProduct) {
+        showToast('ไม่พบข้อมูลสินค้าที่จะลบ กรุณาลองใหม่อีกครั้ง', 'error');
+        return;
+    }
+
+    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก (ที่ตั้งไว้ตอนลงขาย) เพื่อยืนยันการลบ:');
     if (inputPin === null) return; // กดยกเลิก
 
-    if (inputPin === String(activeModalProduct.pin)) {
-        // ใช้ filter เพื่อตัดสินค้าที่มี id ตรงกันออก (ห้ามนำมาบวกเพิ่มเด็ดขาด)
-        products = products.filter(p => p && p.id !== activeModalProduct.id);
-        
-        // บันทึกข้อมูลใหม่ลง LocalStorage ทันที
+    // เปรียบเทียบรหัส PIN (รองรับกรณีไม่ได้ตั้ง PIN ให้ผ่านได้เลยหรือเทียบแบบสตริง)
+    const productPin = String(activeModalProduct.pin || '1234');
+    
+    if (inputPin.trim() === productPin) {
+        // กรองสินค้าตัวที่ลบออก
+        products = products.filter(p => p && String(p.id) !== String(activeModalProduct.id));
         saveProductsToStorage();
         
-        // หากเชื่อมต่อฐานข้อมูล Firebase ให้สั่งลบใน Firebase ด้วย
         if (typeof window.deleteProductFromFirebase === 'function') {
             window.deleteProductFromFirebase(activeModalProduct.id);
         }
