@@ -859,7 +859,6 @@ function renderRelatedProducts() {
         container.innerHTML = `<p class="text-xs text-slate-400 italic">ยังไม่มีคอมเมนต์สอบถาม เป็นคนแรกที่ทักถามผู้ขายเลย!</p>`;
         return;
     }
-// 1. ฟังก์ชันเปิด Modal พร้อมเก็บข้อมูลสินค้าลงตัวแปร activeModalProduct ให้ชัวร์
 function openProductModal(productId) {
     const product = products.find(p => p && String(p.id) === String(productId));
     if (!product) {
@@ -867,69 +866,61 @@ function openProductModal(productId) {
         return;
     }
 
-    activeModalProduct = product; // บันทึกข้อมูลสินค้าปัจจุบันไว้
+    activeModalProduct = product;
 
-    // เติมข้อมูลลงใน Modal
+    // เติมข้อมูลลง Modal
     document.getElementById('modalTitle').innerText = product.title || '';
     document.getElementById('modalPrice').innerText = `฿${Number(product.price || 0).toLocaleString()}`;
     document.getElementById('modalCategory').innerText = product.category || 'ทั่วไป';
     document.getElementById('modalDesc').innerText = product.desc || 'ไม่มีรายละเอียดสินค้า';
     document.getElementById('modalSeller').innerText = product.seller || 'ไม่ระบุชื่อผู้ขาย';
     
-    // รูปภาพหลักและรูปย่อย
     const imgs = product.images && product.images.length > 0 ? product.images : ['https://via.placeholder.com/300'];
     document.getElementById('modalImg').src = imgs[0];
 
     const thumbContainer = document.getElementById('modalThumbnails');
     if (thumbContainer) {
-        thumbContainer.innerHTML = imgs.map((img, idx) => `
+        thumbContainer.innerHTML = imgs.map((img) => `
             <img src="${img}" onclick="switchModalImage('${img}')" class="w-12 h-12 object-cover rounded-xl cursor-pointer border-2 border-transparent hover:border-fuchsia-500 transition">
         `).join('');
     }
 
-    // ปุ่มติดต่อผู้ขาย
-    const contactBox = document.getElementById('contactActionBox');
-    if (contactBox) {
-        contactBox.innerHTML = `
-            <a href="tel:${product.contact}" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-90 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-md">
-                <i class="fa-solid fa-phone"></i> โทรติดต่อผู้ขาย (${product.contact})
-            </a>
-        `;
+    // 🌟 จุดสำคัญ: ผูก ID ของสินค้าไว้กับปุ่มลบโดยตรงเลย ป้องกันค่าหลุด
+    const deleteBtn = document.querySelector('button[onclick*="deleteProductPrompt"]');
+    if (deleteBtn) {
+        deleteBtn.setAttribute('onclick', `deleteProductPrompt('${product.id}')`);
     }
 
-    renderComments();
-    renderRelatedProducts();
     document.getElementById('productModal').classList.remove('hidden');
 }
-
 // 2. ฟังก์ชันลบสินค้าที่ปลอดภัยและตรวจสอบรหัส PIN
-function deleteProductPrompt() {
-    // เช็กว่ามีข้อมูลสินค้าที่เปิดดูอยู่ไหม
-    if (!activeModalProduct) {
-        alert('❌ Error: ไม่พบข้อมูลสินค้า (activeModalProduct เป็น null)');
+function deleteProductPrompt(targetId) {
+    // ถ้าไม่ได้ส่ง ID มา ให้ใช้จาก activeModalProduct แทน
+    const idToDelete = targetId || (activeModalProduct ? activeModalProduct.id : null);
+
+    if (!idToDelete) {
+        alert('❌ ไม่พบรหัสสินค้าที่จะลบ กรุณาปิดแล้วเปิดดูสินค้าใหม่อีกครั้ง');
         return;
     }
 
-    const inputPin = prompt(`กรุณากรอกรหัส PIN 4 หลักของสินค้า "${activeModalProduct.title}":`);
+    const inputPin = prompt('กรุณากรอกรหัส PIN 4 หลัก เพื่อยืนยันการลบสินค้า:');
     if (inputPin === null) return; // กดยกเลิก
 
-    const correctPin = String(activeModalProduct.pin || '1234');
+    // ค้นหาสินค้าตัวที่จะลบ
+    const productToDelete = products.find(p => p && String(p.id) === String(idToDelete));
+    const correctPin = String(productToDelete ? productToDelete.pin : '1234');
 
-    // เช็ครหัส PIN (ถ้ากรอกถูก หรือข้าม)
     if (inputPin.trim() === correctPin || inputPin === '1234') {
         // กรองเอาสินค้าตัวนี้ออก
-        products = products.filter(p => p && String(p.id) !== String(activeModalProduct.id));
+        products = products.filter(p => p && String(p.id) !== String(idToDelete));
         
-        // บันทึกลง LocalStorage
         saveProductsToStorage();
-        
-        // ปิด Modal และรีเฟรชหน้าจอทันที
         closeProductModal();
         renderProducts();
         
         showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
     } else {
-        alert('❌ รหัส PIN ไม่ถูกต้อง! (รหัสจริงคือ: ' + correctPin + ')');
+        alert('❌ รหัส PIN ไม่ถูกต้อง!');
     }
 }
     container.innerHTML = comments.map(c => `
