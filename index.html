@@ -323,7 +323,7 @@ to { transform: translateY(0) scale(1); opacity: 1; }
                 <button onclick="editProductPrompt()" class="text-[11px] text-violet-600 dark:text-violet-400 hover:underline font-semibold">
                   <i class="fa-solid fa-pen"></i> แก้ไข
                 </button>
-              <button id="deleteProductBtn" class="...">
+              <button onclick="deleteProductPrompt(activeModalProduct ? activeModalProduct.id : null)" class="...">
     <i class="fa-solid fa-trash"></i> ลบสินค้า
 </button>
               </div>
@@ -895,7 +895,7 @@ function openProductModal(productId) {
 }
 
   
-window.deleteProductPrompt = function(targetId) {
+function deleteProductPrompt(targetId) {
     const idToDelete = targetId || (activeModalProduct ? activeModalProduct.id : null);
 
     if (!idToDelete) {
@@ -917,9 +917,7 @@ window.deleteProductPrompt = function(targetId) {
         showToast('ลบสินค้าเรียบร้อยแล้ว!', 'success');
     } else {
         alert('❌ รหัส PIN ไม่ถูกต้อง!');
-    }
-};
-    
+    }    
     container.innerHTML = comments.map(c => `
         <div class="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <span class="font-bold text-fuchsia-600 dark:text-fuchsia-400">${c.user || 'ผู้เยี่ยมชม'}</span>
