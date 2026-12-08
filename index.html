@@ -91,3 +91,401 @@
     <div><label class="lbl">ชื่อสินค้า *</label><input id="fTitle" required maxlength="80" class="inp"></div>
     <div class="grid grid-cols-2 gap-3">
       <div><label class="lbl">ราคา (บาท) *</label><input id="fPrice" type="number" min="0" required class="inp"></div>
+      <div><label class="lbl">หมวดหมู่ *</label><select id="fCat" class="inp"><option>ไอที</option><option>แฟชั่น</option><option>หนังสือ</option><option>ของใช้ทั่วไป</option></select></div>
+    </div>
+    <div><label class="lbl">การจัดส่ง / นัดรับ *</label><select id="fDel" class="inp"><option value="delivery">จัดส่งพัสดุ</option><option value="pickup">นัดรับเท่านั้น</option><option value="both">ได้ทั้งสองแบบ</option></select></div>
+    <div id="pickBox" class="hidden"><label class="lbl">จุดนัดรับ</label><input id="fPick" maxlength="80" class="inp"></div>
+    <div><label class="lbl">ชื่อผู้ขาย *</label><input id="fSeller" required maxlength="40" class="inp"></div>
+    <div><label class="lbl">ช่องทางติดต่อ *</label><input id="fContact" required maxlength="40" class="inp"></div>
+    <div><label class="lbl">รหัส PIN 4 หลัก (ใช้แก้ไข/ลบ) <span id="pinHint"></span></label><input id="fPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" class="inp"></div>
+    <div><label class="lbl">รูปภาพ (สูงสุด 4 รูป)</label>
+      <input id="fFiles" type="file" accept="image/*" multiple class="text-xs w-full mb-2">
+      <input id="fUrl" type="url" placeholder="หรือวางลิงก์รูป https://..." class="inp !text-xs">
+      <div id="prev" class="flex gap-2 mt-2"></div></div>
+    <div><label class="lbl">รายละเอียด</label><textarea id="fDesc" rows="3" maxlength="1000" class="inp"></textarea></div>
+    <button id="sellSubmit" class="btn w-full py-3">🚀 โพสต์ลงขาย</button>
+  </form></div></div>
+
+<!-- Product -->
+<div id="productModal" class="modal"><div class="card rounded-3xl max-w-3xl w-full overflow-hidden relative flex flex-col md:flex-row max-h-[90vh]">
+  <button data-close class="absolute top-3 right-3 z-10 w-9 h-9 bg-slate-200/80 dark:bg-slate-950/70 rounded-full"><i class="fa-solid fa-xmark"></i></button>
+  <div class="md:w-1/2 bg-slate-100 dark:bg-slate-950 p-6 flex flex-col items-center justify-center relative">
+    <img id="mImg" class="max-h-72 object-contain rounded-2xl w-full" alt="">
+    <span id="mSold" class="hidden absolute top-4 left-4 bg-rose-600 text-white text-xs font-black px-3 py-1.5 rounded-full">SOLD OUT</span>
+    <div id="mThumbs" class="flex gap-2 mt-3 overflow-x-auto hs"></div>
+  </div>
+  <div class="md:w-1/2 p-6 overflow-y-auto space-y-3">
+    <div class="flex justify-between items-center">
+      <span id="mCat" class="text-xs font-bold text-fuchsia-500"></span>
+      <div class="flex gap-2 text-xs">
+        <button data-share="facebook" class="w-7 h-7 rounded-full bg-blue-600 text-white"><i class="fa-brands fa-facebook-f"></i></button>
+        <button data-share="line" class="w-7 h-7 rounded-full bg-emerald-500 text-white"><i class="fa-brands fa-line"></i></button>
+        <button data-share="copy" class="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800"><i class="fa-solid fa-link"></i></button>
+      </div>
+    </div>
+    <h3 id="mTitle" class="text-2xl font-black"></h3>
+    <p id="mPrice" class="text-3xl font-black gt"></p>
+    <p id="mDel" class="text-xs font-bold text-cyan-500"></p>
+    <p id="mDesc" class="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-line"></p>
+    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+      <div class="flex justify-between items-center">
+        <b id="mSeller" class="text-sm"><i class="fa-solid fa-store"></i></b>
+        <div class="flex gap-3 text-[11px] font-semibold">
+          <button data-act="sold" class="text-amber-500"><i class="fa-solid fa-tag"></i> สถานะ</button>
+          <button data-act="edit" class="text-violet-500"><i class="fa-solid fa-pen"></i> แก้ไข</button>
+          <button data-act="del" class="text-rose-500"><i class="fa-solid fa-trash"></i> ลบ</button>
+        </div>
+      </div>
+      <div id="mContact"></div>
+    </div>
+    <div>
+      <h4 class="text-xs font-bold text-slate-500 mb-2"><i class="fa-solid fa-comments text-violet-500"></i> สอบถาม / คอมเมนต์</h4>
+      <div id="mComments" class="space-y-2 max-h-28 overflow-y-auto mb-2"></div>
+      <form id="cmtForm" class="flex gap-2"><input id="cmtInput" required maxlength="200" placeholder="พิมพ์ข้อความ..." class="inp !py-1.5 !text-xs flex-1"><button class="btn px-3.5 text-xs">ส่ง</button></form>
+    </div>
+    <div><h4 class="text-xs font-bold text-slate-500 mb-2">สินค้าหมวดเดียวกัน</h4><div id="mRelated" class="grid grid-cols-3 gap-2"></div></div>
+    <button id="addCart" class="btn w-full py-3"><i class="fa-solid fa-bag-shopping"></i> เพิ่มลงตะกร้า</button>
+  </div></div></div>
+
+<!-- Orders -->
+<div id="ordersModal" class="modal"><div class="card rounded-3xl max-w-lg w-full p-6 relative max-h-[85vh] flex flex-col">
+  <button data-close class="absolute top-4 right-4 text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+  <h3 class="text-lg font-black mb-3">คำสั่งซื้อและใบเสร็จ</h3>
+  <div id="ordersList" class="overflow-y-auto space-y-3"></div></div></div>
+
+<!-- Cart -->
+<aside id="cart" class="fixed inset-y-0 right-0 w-full max-w-xs card shadow-2xl z-50 translate-x-full transition-transform duration-300 flex flex-col">
+  <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+    <h3 class="font-black text-lg"><i class="fa-solid fa-bag-shopping text-emerald-500"></i> ตะกร้าของคุณ</h3>
+    <button id="cartClose" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+  </div>
+  <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+  <div class="p-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+    <div class="flex justify-between font-bold"><span class="text-sm text-slate-500">ยอดรวม:</span><span id="cartTotal" class="text-xl font-black text-emerald-500">฿0</span></div>
+    <button id="checkout" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 rounded-2xl font-bold">ยืนยันการสั่งซื้อ</button>
+  </div>
+</aside>
+
+<script type="module">
+// Firebase จะถูกโหลดทีหลัง (ท้ายสคริปต์) เพื่อให้หน้าเว็บทำงานได้แม้โหลด Firebase ไม่สำเร็จ
+let db, col, addDoc, updateDoc, deleteDoc, doc, arrayUnion;
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { toast('พื้นที่เก็บข้อมูลเต็ม', 'error') } };
+const NOIMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#94a3b8"/></svg>');
+const safeImg = u => /^(data:image\/|https?:\/\/)/.test(u || '') ? u : NOIMG;
+const imgsOf = p => (p.images?.length ? p.images : [p.image]).map(safeImg);
+const baht = n => '฿' + Number(n || 0).toLocaleString();
+const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('um:' + s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const open = id => $(id).classList.add('open');
+const close = id => $(id).classList.remove('open');
+const ready = () => db ? true : (toast('ยังเชื่อมต่อฐานข้อมูลไม่ได้ ลองรีเฟรชหน้าเว็บ', 'error'), false);
+
+function toast(msg, type = 'success') {
+  const c = {success:'emerald', error:'rose', info:'cyan'}[type];
+  const t = document.createElement('div');
+  t.className = `bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl border border-${c}-500/40 text-xs font-semibold max-w-xs transition-opacity`;
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300) }, 3500);
+}
+
+// ---------- state ----------
+let products = [], active = null, editing = null, newImgs = [];
+let user = ls('um_user', null), wish = ls('um_wish', []), orders = ls('um_orders', []), cart = [];
+let cat = 'ทั้งหมด', wishOnly = false;
+const CATS = ['ทั้งหมด', 'ไอที', 'แฟชั่น', 'หนังสือ', 'ของใช้ทั่วไป'];
+const byId = id => products.find(p => p.id === id);
+
+// ---------- list ----------
+const query = () => ($('search').value || $('searchM').value).toLowerCase().trim();
+
+function render() {
+  const q = query(), max = +$('price').value >= 50000 ? Infinity : +$('price').value;
+  let list = products.filter(p =>
+    (cat === 'ทั้งหมด' || p.category === cat) && p.price <= max &&
+    (!wishOnly || wish.includes(p.id)) &&
+    (!q || [p.title, p.desc, p.seller, p.category].some(v => (v || '').toLowerCase().includes(q))));
+  const s = $('sort').value;
+  list.sort(s === 'asc' ? (a, b) => a.price - b.price : s === 'desc' ? (a, b) => b.price - a.price : (a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  $('title').textContent = q ? `ผลการค้นหา: "${$('search').value || $('searchM').value}"` : wishOnly ? 'รายการที่ชอบ' : 'รายการสินค้าทั้งหมด';
+  $('count').textContent = list.length + ' รายการ';
+  $('grid').innerHTML = list.length ? list.map(p => `
+    <div data-id="${esc(p.id)}" class="card rounded-3xl overflow-hidden cursor-pointer group relative hover:shadow-xl transition">
+      <button data-heart="${esc(p.id)}" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-800/80 ${wish.includes(p.id) ? 'text-rose-500' : 'text-slate-500'}"><i class="fa-${wish.includes(p.id) ? 'solid' : 'regular'} fa-heart"></i></button>
+      <div class="relative aspect-square bg-slate-100 dark:bg-slate-950 overflow-hidden">
+        <img src="${esc(imgsOf(p)[0])}" loading="lazy" onerror="this.src='${NOIMG}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 ${p.isSold ? 'grayscale' : ''}" alt="">
+        <span class="absolute top-3 left-3 text-[10px] font-black bg-white/90 dark:bg-slate-950/80 text-fuchsia-500 px-3 py-1 rounded-full">${esc(p.category)}</span>
+        ${p.isSold ? '<span class="absolute inset-0 bg-slate-950/60 flex items-center justify-center text-white font-black text-sm">SOLD OUT</span>' : ''}
+      </div>
+      <div class="p-4"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-store"></i> ${esc(p.seller || 'ร้านค้า')}</span>
+        <h4 class="font-bold text-sm line-clamp-1">${esc(p.title)}</h4>
+        <p class="text-fuchsia-500 font-black text-lg mt-1">${baht(p.price)}</p></div>
+    </div>`).join('')
+  : `<div class="col-span-full text-center py-20 card rounded-3xl border-dashed"><p class="font-bold">ยังไม่มีสินค้าที่ตรงกับเงื่อนไข</p><p class="text-xs text-slate-400 mt-1">ลองปรับตัวกรอง หรือกด "ลงขายสินค้า" เป็นคนแรก!</p></div>`;
+  $('cats').innerHTML = CATS.map(c => `<button data-cat="${c}" class="px-5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap ${c === cat ? 'btn' : 'card text-slate-600 dark:text-slate-400'}">${c}</button>`).join('');
+  $('wishBadge').textContent = wish.length; $('wishBadge').classList.toggle('hidden', !wish.length);
+  $('wishBtn').classList.toggle('text-rose-500', wishOnly);
+}
+
+// ---------- product modal ----------
+function fillModal() {
+  const p = active, im = imgsOf(p);
+  $('mImg').src = im[0];
+  $('mThumbs').innerHTML = im.length > 1 ? im.map(u => `<img src="${esc(u)}" data-thumb class="w-12 h-12 object-cover rounded-xl cursor-pointer border-2 border-transparent hover:border-fuchsia-500" alt="">`).join('') : '';
+  $('mCat').textContent = p.category || '';
+  $('mTitle').textContent = p.title;
+  $('mPrice').textContent = baht(p.price);
+  $('mDel').textContent = ({pickup:'นัดรับสินค้า', both:'จัดส่งและนัดรับได้'}[p.deliveryType] || 'จัดส่งพัสดุ') + (p.pickupLocation && p.deliveryType !== 'delivery' ? ` · ${p.pickupLocation}` : '');
+  $('mDesc').textContent = p.desc || 'ไม่มีรายละเอียดเพิ่มเติม';
+  $('mSeller').innerHTML = '<i class="fa-solid fa-store"></i> ' + esc(p.seller || 'ผู้ขาย');
+  $('mSold').classList.toggle('hidden', !p.isSold);
+  const b = $('addCart'); b.disabled = !!p.isSold;
+  b.innerHTML = p.isSold ? 'สินค้าขายแล้ว' : '<i class="fa-solid fa-bag-shopping"></i> เพิ่มลงตะกร้า';
+  const c = String(p.contact || '').trim(), isLine = c.startsWith('@') || /line/i.test(c);
+  $('mContact').innerHTML = isLine
+    ? `<a target="_blank" rel="noopener" href="https://line.me/ti/p/~${encodeURIComponent(c.replace(/^line\s*:?\s*/i, '').replace(/^@/, ''))}" class="block text-center bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-line"></i> ทักแชต Line (${esc(c)})</a>`
+    : `<a href="tel:${esc(c.replace(/[^\d+]/g, ''))}" class="block text-center bg-violet-600 text-white py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-phone"></i> โทรหาผู้ขาย (${esc(c)})</a>`;
+  const cm = p.comments || [];
+  $('mComments').innerHTML = cm.length ? cm.map(x => {
+    const o = typeof x === 'string' ? { user: x.split(': ')[0], text: x.split(': ').slice(1).join(': ') } : x;
+    return `<div class="bg-slate-50 dark:bg-slate-950 p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs"><b class="text-fuchsia-500">${esc(o.user)}</b><p>${esc(o.text)}</p></div>`;
+  }).join('') : '<p class="text-xs text-slate-400 italic">ยังไม่มีคอมเมนต์ เป็นคนแรกที่ถามผู้ขายเลย</p>';
+  const rel = products.filter(x => x.category === p.category && x.id !== p.id).slice(0, 3);
+  $('mRelated').innerHTML = rel.length ? rel.map(x => `<div data-id="${esc(x.id)}" class="p-2 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-fuchsia-500"><img src="${esc(imgsOf(x)[0])}" class="w-full h-16 object-cover rounded-xl mb-1" alt=""><p class="text-[11px] font-bold line-clamp-1">${esc(x.title)}</p><p class="text-[11px] font-black text-fuchsia-500">${baht(x.price)}</p></div>`).join('') : '<p class="col-span-3 text-xs text-slate-400 italic">ไม่มีสินค้าในหมวดเดียวกัน</p>';
+}
+function openProduct(id) { active = byId(id); if (!active) return toast('ไม่พบสินค้า', 'error'); fillModal(); open('productModal'); }
+
+async function checkPin(p) {
+  const v = prompt('กรอกรหัส PIN 4 หลักของสินค้านี้:');
+  if (v === null) return false;
+  const ok = p.pinHash ? (await hash(v.trim())) === p.pinHash : v.trim() === String(p.pin ?? '');
+  if (!ok) toast('PIN ไม่ถูกต้อง', 'error');
+  return ok;
+}
+
+// ---------- sell / edit ----------
+const togglePick = () => $('pickBox').classList.toggle('hidden', $('fDel').value === 'delivery');
+function openSell(p = null) {
+  if (!user) { toast('กรุณาเข้าสู่ระบบก่อนลงขาย', 'error'); return open('loginModal'); }
+  editing = p; newImgs = [];
+  $('sellForm').reset(); $('prev').innerHTML = '';
+  $('fSeller').value = p?.seller || user.username; $('fContact').value = p?.contact || user.contact;
+  if (p) { $('fTitle').value = p.title; $('fPrice').value = p.price; $('fCat').value = p.category; $('fDel').value = p.deliveryType || 'delivery'; $('fPick').value = p.pickupLocation || ''; $('fDesc').value = p.desc || ''; }
+  $('fPin').required = !p; $('pinHint').textContent = p ? '(เว้นว่าง = ไม่เปลี่ยน)' : '';
+  $('sellTitle').textContent = p ? '✏️ แก้ไขสินค้า' : 'ลงขายสินค้าใหม่';
+  $('sellSubmit').textContent = p ? '💾 บันทึกการแก้ไข' : '🚀 โพสต์ลงขาย';
+  togglePick(); open('sellModal');
+}
+
+const shrink = f => new Promise((res, rej) => {
+  const i = new Image(), u = URL.createObjectURL(f);
+  i.onload = () => {
+    const k = Math.min(1, 800 / Math.max(i.width, i.height)), c = document.createElement('canvas');
+    c.width = i.width * k; c.height = i.height * k;
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .7));
+  };
+  i.onerror = rej; i.src = u;
+});
+
+$('fFiles').onchange = async e => {
+  try {
+    newImgs = await Promise.all([...e.target.files].slice(0, 4).map(shrink));
+    $('prev').innerHTML = newImgs.map(s => `<img src="${s}" class="w-12 h-12 rounded-lg object-cover" alt="">`).join('');
+  } catch { toast('อ่านไฟล์รูปไม่สำเร็จ', 'error'); }
+};
+
+$('sellForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!ready()) return;
+  const btn = $('sellSubmit'); btn.disabled = true;
+  try {
+    const data = {
+      title: $('fTitle').value.trim(), price: Math.max(0, +$('fPrice').value || 0), category: $('fCat').value,
+      deliveryType: $('fDel').value, pickupLocation: $('fPick').value.trim(),
+      seller: $('fSeller').value.trim(), contact: $('fContact').value.trim(), desc: $('fDesc').value.trim()
+    };
+    const url = $('fUrl').value.trim();
+    const images = newImgs.length ? newImgs : url ? [url] : null;
+    if ($('fPin').value) { data.pinHash = await hash($('fPin').value); }
+    if (editing) {
+      if (images) data.images = images;
+      await updateDoc(doc(db, 'products', editing.id), data);
+      toast('แก้ไขสินค้าสำเร็จ!');
+    } else {
+      await addDoc(col, { ...data, images: images || [NOIMG], isSold: false, comments: [], createdAt: Date.now() });
+      toast('โพสต์ลงขายสำเร็จ!');
+    }
+    close('sellModal');
+  } catch (err) { console.error(err); toast('บันทึกไม่สำเร็จ (รูปอาจใหญ่เกินไป หรือ rules ไม่อนุญาต)', 'error'); }
+  btn.disabled = false;
+};
+
+// ---------- product actions ----------
+async function act(a) {
+  if (!active || !ready() || !(await checkPin(active))) return;
+  const p = active;
+  try {
+    if (a === 'sold') { await updateDoc(doc(db, 'products', p.id), { isSold: !p.isSold }); toast('อัปเดตสถานะแล้ว'); }
+    if (a === 'edit') { close('productModal'); openSell(p); }
+    if (a === 'del') {
+      if (!confirm('ยืนยันการลบสินค้านี้?')) return;
+      await deleteDoc(doc(db, 'products', p.id)); active = null; close('productModal'); toast('ลบสินค้าแล้ว');
+    }
+  } catch (err) { console.error(err); toast('ดำเนินการไม่สำเร็จ', 'error'); }
+}
+
+$('cmtForm').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('cmtInput').value.trim(); if (!t || !active || !ready()) return;
+  try {
+    await updateDoc(doc(db, 'products', active.id), { comments: arrayUnion({ user: user?.username || 'บุคคลทั่วไป', text: t, at: Date.now() }) });
+    $('cmtInput').value = ''; toast('ส่งคอมเมนต์แล้ว');
+  } catch (err) { console.error(err); toast('ส่งไม่สำเร็จ', 'error'); }
+};
+
+function share(k) {
+  const u = location.href.split('#')[0];
+  if (k === 'copy') return navigator.clipboard?.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว', 'info'));
+  const s = { facebook: 'https://www.facebook.com/sharer/sharer.php?u=', line: 'https://social-plugins.line.me/lineit/share?url=' }[k];
+  window.open(s + encodeURIComponent(u), '_blank', 'noopener,width=600,height=400');
+}
+
+// ---------- cart & orders ----------
+const cartItems = () => cart.map(byId).filter(p => p && !p.isSold);
+function updateCart() {
+  cart = cart.filter(id => { const p = byId(id); return p && !p.isSold });
+  const items = cartItems();
+  $('cartBadge').textContent = items.length; $('cartBadge').classList.toggle('hidden', !items.length);
+  $('cartItems').innerHTML = items.length ? items.map(p => `
+    <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-3"><img src="${esc(imgsOf(p)[0])}" class="w-12 h-12 rounded-xl object-cover" alt="">
+        <div><p class="text-xs font-bold line-clamp-1">${esc(p.title)}</p><p class="text-xs text-fuchsia-500 font-black">${baht(p.price)}</p></div></div>
+      <button data-rm="${esc(p.id)}" class="text-slate-400 hover:text-rose-500 p-2"><i class="fa-solid fa-trash-can"></i></button></div>`).join('')
+    : '<p class="text-center text-xs text-slate-400 py-10">ตะกร้าว่างเปล่า</p>';
+  $('cartTotal').textContent = baht(items.reduce((s, p) => s + p.price, 0));
+}
+
+function checkout() {
+  const items = cartItems(); if (!items.length) return toast('ตะกร้าว่างเปล่า', 'error');
+  orders.unshift({
+    id: 'ORD-' + Date.now().toString().slice(-6), date: new Date().toLocaleDateString('th-TH'),
+    items: items.map(p => ({ title: p.title, price: p.price, seller: p.seller, contact: p.contact })),
+    total: items.reduce((s, p) => s + p.price, 0), status: 'รอติดต่อผู้ขาย'
+  });
+  save('um_orders', orders); cart = []; updateCart(); renderOrders();
+  $('cart').classList.add('translate-x-full');
+  toast('บันทึกคำสั่งซื้อแล้ว กรุณาติดต่อผู้ขายเพื่อชำระเงิน');
+}
+
+function renderOrders() {
+  $('ordersBadge').textContent = orders.length; $('ordersBadge').classList.toggle('hidden', !orders.length);
+  $('ordersList').innerHTML = orders.length ? orders.map(o => `
+    <div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-2">
+      <div class="flex justify-between"><b>${esc(o.id)} <span class="font-normal text-slate-400">${esc(o.date)}</span></b><span class="text-cyan-500 font-bold">${esc(o.status)}</span></div>
+      ${o.items.map(i => `<div class="flex justify-between"><span class="line-clamp-1">${esc(i.title)} <span class="text-slate-400">(${esc(i.seller || '')} ${esc(i.contact || '')})</span></span><b>${baht(i.price)}</b></div>`).join('')}
+      <div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800"><b class="text-fuchsia-500">รวม ${baht(o.total)}</b>
+        <button data-receipt="${esc(o.id)}" class="px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl font-bold"><i class="fa-solid fa-file-invoice"></i> ใบเสร็จ</button></div>
+    </div>`).join('') : '<p class="text-center text-xs text-slate-400 py-10">ยังไม่มีคำสั่งซื้อ</p>';
+}
+
+function receipt(id) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  const txt = `UNIMARKET RECEIPT\n====================\nเลขที่: ${o.id}\nวันที่: ${o.date}\nผู้ซื้อ: ${user?.username || 'ลูกค้าทั่วไป'}\n--------------------\n${o.items.map(i => `- ${i.title} (${baht(i.price)})`).join('\n')}\n--------------------\nรวมทั้งสิ้น: ${baht(o.total)}\nขอบคุณที่ใช้บริการ`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  a.download = `Receipt_${o.id}.txt`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ---------- user / theme ----------
+function renderUser() {
+  $('userArea').innerHTML = user
+    ? `<div class="flex items-center gap-2 bg-violet-100 dark:bg-violet-950/60 px-3 py-1.5 rounded-2xl text-xs font-bold text-violet-600 dark:text-violet-300"><i class="fa-solid fa-user-circle"></i> ${esc(user.username)} <button id="logout" class="text-slate-400 hover:text-rose-500">ออก</button></div>`
+    : `<button id="loginBtn" class="btn px-3.5 py-2 text-xs"><i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ</button>`;
+}
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('themeIcon').className = `fa-solid ${dark ? 'fa-sun text-amber-400' : 'fa-moon'} text-lg`;
+  try { localStorage.setItem('um_theme', dark ? 'dark' : 'light') } catch {}
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const t = e.target, g = s => t.closest(s);
+  if (g('[data-heart]')) { const id = g('[data-heart]').dataset.heart; wish = wish.includes(id) ? wish.filter(x => x !== id) : [...wish, id]; save('um_wish', wish); return render(); }
+  if (g('[data-id]')) return openProduct(g('[data-id]').dataset.id);
+  if (g('[data-cat]')) { cat = g('[data-cat]').dataset.cat; wishOnly = false; return render(); }
+  if (g('[data-thumb]')) return $('mImg').src = g('[data-thumb]').src;
+  if (g('[data-act]')) return act(g('[data-act]').dataset.act);
+  if (g('[data-share]')) return share(g('[data-share]').dataset.share);
+  if (g('[data-rm]')) { cart = cart.filter(x => x !== g('[data-rm]').dataset.rm); return updateCart(); }
+  if (g('[data-receipt]')) return receipt(g('[data-receipt]').dataset.receipt);
+  if (g('[data-close]')) return close(g('.modal').id);
+  if (t.classList.contains('modal')) return close(t.id);
+  if (g('#logout')) { user = null; localStorage.removeItem('um_user'); renderUser(); return toast('ออกจากระบบแล้ว', 'info'); }
+  if (g('#loginBtn')) return open('loginModal');
+});
+const priceLbl = () => $('priceLbl').textContent = +$('price').value >= 50000 ? 'ไม่จำกัด' : baht($('price').value);
+$('logo').onclick = () => { cat = 'ทั้งหมด'; wishOnly = false; $('search').value = $('searchM').value = ''; $('price').value = 50000; $('sort').value = 'new'; priceLbl(); render(); };
+$('themeBtn').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+$('wishBtn').onclick = () => { wishOnly = !wishOnly; render(); };
+$('sellBtn').onclick = () => openSell();
+$('ordersBtn').onclick = () => { renderOrders(); open('ordersModal'); };
+$('cartBtn').onclick = () => $('cart').classList.toggle('translate-x-full');
+$('cartClose').onclick = () => $('cart').classList.add('translate-x-full');
+$('checkout').onclick = checkout;
+$('fDel').onchange = togglePick;
+$('addCart').onclick = () => {
+  if (!active || active.isSold) return;
+  if (cart.includes(active.id)) toast('สินค้านี้อยู่ในตะกร้าแล้ว', 'info');
+  else { cart.push(active.id); toast(`เพิ่ม "${active.title}" ลงตะกร้าแล้ว`); }
+  updateCart(); close('productModal'); $('cart').classList.remove('translate-x-full');
+};
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  user = { username: $('lName').value.trim(), contact: $('lContact').value.trim() };
+  save('um_user', user); renderUser(); close('loginModal'); toast(`ยินดีต้อนรับคุณ ${user.username}`);
+};
+$('price').oninput = () => { priceLbl(); render(); };
+$('sort').onchange = render;
+$('search').oninput = () => { $('searchM').value = $('search').value; render(); };
+$('searchM').oninput = () => { $('search').value = $('searchM').value; render(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); });
+
+// ---------- เริ่มต้น: แสดงหน้าเว็บก่อน ----------
+setTheme(localStorage.getItem('um_theme') !== 'light');
+renderUser(); renderOrders(); updateCart(); priceLbl(); render();
+
+// ---------- เชื่อม Firebase ทีหลัง (ถ้าล้มเหลวหน้าเว็บยังใช้งานได้) ----------
+(async () => {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+    const F = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+    ({ addDoc, updateDoc, deleteDoc, doc, arrayUnion } = F);
+    db = F.getFirestore(initializeApp({
+      apiKey: "AIzaSyBGANlijuEBhQ6rMgPoosCmQ7kUMBgGpLQ",
+      authDomain: "unimarket-9f4d0.firebaseapp.com",
+      projectId: "unimarket-9f4d0",
+      storageBucket: "unimarket-9f4d0.firebasestorage.app",
+      messagingSenderId: "9057013617",
+      appId: "1:9057013617:web:d9989ad2c54959280b0d0"
+    }));
+    col = F.collection(db, "products");
+    F.onSnapshot(col, snap => {
+      products = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      render();
+      if (active) { active = byId(active.id); active ? fillModal() : close('productModal'); }
+      updateCart();
+    }, err => { console.error(err); toast('อ่านข้อมูลไม่ได้ ตรวจสอบ Firestore rules', 'error'); });
+  } catch (err) {
+    console.error(err);
+    toast('โหลด Firebase ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตหรือส่วนขยายที่บล็อก', 'error');
+  }
+})();
+</script>
+</body>
+</html>
