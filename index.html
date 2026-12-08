@@ -41,6 +41,7 @@
       <div id="userArea"></div>
       <button id="ordersBtn" class="ico" title="คำสั่งซื้อ"><i class="fa-solid fa-truck-fast text-lg"></i><span id="ordersBadge" class="badge bg-cyan-500 hidden"></span></button>
       <button id="wishBtn" class="ico" title="ที่ถูกใจ"><i class="fa-solid fa-heart text-lg"></i><span id="wishBadge" class="badge bg-rose-500 hidden"></span></button>
+      <button id="chatBtn" class="ico" title="แชต"><i class="fa-solid fa-comment-dots text-lg"></i><span id="chatBadge" class="badge bg-fuchsia-500 hidden"></span></button>
       <button id="sellBtn" class="btn px-3.5 py-2.5 text-sm"><i class="fa-solid fa-bolt"></i><span class="hidden sm:inline"> ลงขายสินค้า</span></button>
       <button id="cartBtn" class="ico" title="ตะกร้า"><i class="fa-solid fa-bag-shopping text-lg"></i><span id="cartBadge" class="badge bg-emerald-500 hidden"></span></button>
     </div>
@@ -144,14 +145,27 @@
       <form id="cmtForm" class="flex gap-2"><input id="cmtInput" required maxlength="200" placeholder="พิมพ์ข้อความ..." class="inp !py-1.5 !text-xs flex-1"><button class="btn px-3.5 text-xs">ส่ง</button></form>
     </div>
     <div><h4 class="text-xs font-bold text-slate-500 mb-2">สินค้าหมวดเดียวกัน</h4><div id="mRelated" class="grid grid-cols-3 gap-2"></div></div>
-    <button id="addCart" class="btn w-full py-3"><i class="fa-solid fa-bag-shopping"></i> เพิ่มลงตะกร้า</button>
+    <div class="flex gap-2"><button id="chatShop" class="flex-1 py-3 rounded-xl font-bold border border-fuchsia-500 text-fuchsia-500"><i class="fa-solid fa-comment-dots"></i> แชตกับร้าน</button><button id="addCart" class="btn flex-1 py-3"><i class="fa-solid fa-bag-shopping"></i> เพิ่มลงตะกร้า</button></div>
   </div></div></div>
 
 <!-- Orders -->
 <div id="ordersModal" class="modal"><div class="card rounded-3xl max-w-lg w-full p-6 relative max-h-[85vh] flex flex-col">
   <button data-close class="absolute top-4 right-4 text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
   <h3 class="text-lg font-black mb-3">คำสั่งซื้อและใบเสร็จ</h3>
-  <div id="ordersList" class="overflow-y-auto space-y-3"></div></div></div>
+  <div class="overflow-y-auto"><div id="sellerOrders" class="space-y-3 mb-3"></div><div id="ordersList" class="space-y-3"></div></div></div></div>
+
+<!-- Chat -->
+<div id="chatModal" class="modal"><div class="card rounded-3xl max-w-md w-full h-[80vh] flex flex-col">
+  <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+    <button id="chatBack" style="display:none" class="text-slate-400"><i class="fa-solid fa-arrow-left"></i></button>
+    <h3 id="chatTitle" class="font-black flex-1 line-clamp-1">ข้อความ</h3>
+    <button data-close class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+  </div>
+  <div id="chatBody" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+  <form id="chatForm" style="display:none" class="p-3 border-t border-slate-200 dark:border-slate-800 gap-2">
+    <input id="chatInput" required maxlength="500" placeholder="พิมพ์ข้อความ..." class="inp flex-1"><button class="btn px-4">ส่ง</button>
+  </form>
+</div></div>
 
 <!-- Cart -->
 <aside id="cart" class="fixed inset-y-0 right-0 w-full max-w-xs card shadow-2xl z-50 translate-x-full transition-transform duration-300 flex flex-col">
@@ -168,7 +182,7 @@
 
 <script type="module">
 // Firebase จะถูกโหลดทีหลัง (ท้ายสคริปต์) เพื่อให้หน้าเว็บทำงานได้แม้โหลด Firebase ไม่สำเร็จ
-let db, col, addDoc, updateDoc, deleteDoc, doc, arrayUnion;
+let db, col, addDoc, updateDoc, deleteDoc, doc, arrayUnion, FB;
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -370,16 +384,29 @@ function updateCart() {
   $('cartTotal').textContent = baht(items.reduce((s, p) => s + p.price, 0));
 }
 
-function checkout() {
+async function checkout() {
   const items = cartItems(); if (!items.length) return toast('ตะกร้าว่างเปล่า', 'error');
-  orders.unshift({
-    id: 'ORD-' + Date.now().toString().slice(-6), date: new Date().toLocaleDateString('th-TH'),
-    items: items.map(p => ({ title: p.title, price: p.price, seller: p.seller, contact: p.contact })),
-    total: items.reduce((s, p) => s + p.price, 0), status: 'รอติดต่อผู้ขาย'
-  });
-  save('um_orders', orders); cart = []; updateCart(); renderOrders();
-  $('cart').classList.add('translate-x-full');
-  toast('บันทึกคำสั่งซื้อแล้ว กรุณาติดต่อผู้ขายเพื่อชำระเงิน');
+  if (!user) { toast('กรุณาเข้าสู่ระบบก่อนสั่งซื้อ เพื่อให้ผู้ขายติดต่อกลับได้', 'error'); return open('loginModal'); }
+  if (!ready()) return;
+  const btn = $('checkout'); btn.disabled = true;
+  try {
+    const groups = {};
+    items.forEach(p => (groups[skey(p.contact)] ||= []).push(p));
+    await Promise.all(Object.entries(groups).map(([k, arr]) => addDoc(FB.collection(db, 'orders'), {
+      sellerKey: k, buyerId: uid, buyerName: user.username, buyerContact: user.contact,
+      items: arr.map(p => ({ id: p.id, title: p.title, price: p.price })),
+      total: arr.reduce((s, p) => s + p.price, 0), status: 'new', at: Date.now()
+    })));
+    orders.unshift({
+      id: 'ORD-' + Date.now().toString().slice(-6), date: new Date().toLocaleDateString('th-TH'),
+      items: items.map(p => ({ title: p.title, price: p.price, seller: p.seller, contact: p.contact })),
+      total: items.reduce((s, p) => s + p.price, 0), status: 'ส่งให้ผู้ขายแล้ว'
+    });
+    save('um_orders', orders); cart = []; updateCart(); renderOrders();
+    $('cart').classList.add('translate-x-full');
+    toast('ส่งคำสั่งซื้อถึงผู้ขายแล้ว รอผู้ขายติดต่อกลับ');
+  } catch (err) { console.error(err); toast('ส่งคำสั่งซื้อไม่สำเร็จ', 'error'); }
+  btn.disabled = false;
 }
 
 function renderOrders() {
@@ -460,6 +487,111 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 setTheme(localStorage.getItem('um_theme') !== 'light');
 renderUser(); renderOrders(); updateCart(); priceLbl(); render();
 
+// ---------- แชต + แจ้งเตือนออเดอร์ ----------
+const uid = (() => { let u = localStorage.getItem('um_uid'); if (!u) { u = crypto.randomUUID(); try { localStorage.setItem('um_uid', u) } catch {} } return u })();
+const skey = c => String(c || '').toLowerCase().replace(/[^a-z0-9@+]/g, '');
+const myKey = () => user ? skey(user.contact) : null;
+let msgMap = new Map(), sOrders = [], unsubs = [], conv = null, seen = ls('um_seen', {});
+
+const beep = () => { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + .15) } catch {} };
+function notify(t, b) {
+  toast(t + (b ? ' · ' + b : ''), 'info'); beep();
+  try { if (Notification.permission === 'granted' && document.hidden) new Notification(t, { body: b }) } catch {}
+}
+
+const threadMsgs = id => [...msgMap.values()].filter(m => m.threadId === id).sort((a, b) => a.at - b.at);
+const unreadOf = id => threadMsgs(id).filter(m => m.senderId !== uid && m.at > (seen[id] || 0)).length;
+
+function refreshChat() {
+  const isOpen = $('chatModal').classList.contains('open');
+  if (isOpen && conv) { seen[conv.threadId] = Date.now(); save('um_seen', seen); }
+  const n = [...new Set([...msgMap.values()].map(m => m.threadId))].reduce((s, t) => s + unreadOf(t), 0);
+  $('chatBadge').textContent = n; $('chatBadge').classList.toggle('hidden', !n);
+  if (isOpen) renderChat();
+}
+
+function renderChat() {
+  const body = $('chatBody');
+  $('chatBack').style.display = conv ? 'block' : 'none';
+  $('chatForm').style.display = conv ? 'flex' : 'none';
+  if (conv) {
+    $('chatTitle').textContent = conv.productTitle;
+    const l = threadMsgs(conv.threadId);
+    body.innerHTML = l.length ? l.map(m => { const me = m.senderId === uid; return `<div class="flex ${me ? 'justify-end' : ''}"><div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${me ? 'bg-fuchsia-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}"><b class="block text-[10px] opacity-70">${esc(m.name)}</b>${esc(m.text)}</div></div>` }).join('')
+      : '<p class="text-center text-xs text-slate-400 py-10">ทักทายร้านได้เลย</p>';
+    body.scrollTop = body.scrollHeight;
+  } else {
+    $('chatTitle').textContent = 'ข้อความทั้งหมด';
+    const ts = {}; msgMap.forEach(m => { if (!ts[m.threadId] || m.at > ts[m.threadId].at) ts[m.threadId] = m });
+    const l = Object.values(ts).sort((a, b) => b.at - a.at);
+    body.innerHTML = l.length ? l.map(m => { const u = unreadOf(m.threadId); return `<div data-thread="${esc(m.threadId)}" class="card p-3 rounded-2xl cursor-pointer hover:border-fuchsia-500 text-xs"><div class="flex justify-between"><b class="line-clamp-1">${esc(m.productTitle)}</b>${u ? `<span class="bg-fuchsia-500 text-white rounded-full px-2">${u}</span>` : ''}</div><p class="text-slate-400 line-clamp-1">${esc(m.name)}: ${esc(m.text)}</p></div>` }).join('')
+      : '<p class="text-center text-xs text-slate-400 py-10">ยังไม่มีข้อความ กด "แชตกับร้าน" ในหน้าสินค้าเพื่อเริ่มคุย</p>';
+  }
+}
+
+function renderSellerOrders() {
+  const l = [...sOrders].sort((a, b) => b.at - a.at);
+  $('sellerOrders').innerHTML = l.length ? '<h4 class="text-xs font-bold text-emerald-500">📥 ออเดอร์ที่ร้านคุณได้รับ</h4>' + l.map(o => `
+    <div class="bg-emerald-50 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 text-xs space-y-1">
+      <div class="flex justify-between"><b>${esc(o.buyerName)} · ${esc(o.buyerContact)}</b><span class="font-bold ${o.status === 'new' ? 'text-rose-500' : 'text-emerald-500'}">${o.status === 'new' ? 'ใหม่' : 'รับแล้ว'}</span></div>
+      ${o.items.map(i => `<div class="flex justify-between"><span class="line-clamp-1">${esc(i.title)}</span><b>${baht(i.price)}</b></div>`).join('')}
+      <div class="flex justify-between items-center pt-1"><b class="text-fuchsia-500">รวม ${baht(o.total)}</b>${o.status === 'new' ? `<button data-oack="${esc(o.id)}" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">รับออเดอร์</button>` : ''}</div>
+    </div>`).join('') : '';
+}
+
+function subscribe() {
+  if (!FB) return;
+  unsubs.forEach(f => f()); unsubs = []; msgMap.clear(); sOrders = [];
+  const listenMsgs = (field, val) => {
+    let init = true;
+    unsubs.push(FB.onSnapshot(FB.query(FB.collection(db, 'messages'), FB.where(field, '==', val)), snap => {
+      snap.docs.forEach(d => msgMap.set(d.id, { ...d.data(), id: d.id }));
+      if (!init) snap.docChanges().forEach(c => { const m = c.doc.data(); if (c.type === 'added' && m.senderId !== uid) notify(`💬 ${m.name}`, m.text) });
+      init = false; refreshChat();
+    }, e => console.error(e)));
+  };
+  listenMsgs('buyerId', uid);
+  const k = myKey();
+  if (k) {
+    listenMsgs('sellerKey', k);
+    let init = true;
+    unsubs.push(FB.onSnapshot(FB.query(FB.collection(db, 'orders'), FB.where('sellerKey', '==', k)), snap => {
+      if (!init) snap.docChanges().forEach(c => { const o = c.doc.data(); if (c.type === 'added') notify(`🛒 ออเดอร์ใหม่จาก ${o.buyerName}`, `${o.items.length} รายการ รวม ${baht(o.total)}`) });
+      init = false; sOrders = snap.docs.map(d => ({ ...d.data(), id: d.id })); renderSellerOrders();
+    }, e => console.error(e)));
+  }
+  refreshChat(); renderSellerOrders();
+}
+
+$('chatShop').onclick = () => {
+  if (!active) return;
+  const sk = skey(active.contact);
+  conv = (user && skey(user.contact) === sk) ? null
+    : { threadId: active.id + '_' + uid, productId: active.id, productTitle: active.title, sellerKey: sk, buyerId: uid };
+  if (!conv) toast('นี่คือสินค้าของคุณ แสดงข้อความทั้งหมดแทน', 'info');
+  close('productModal'); open('chatModal'); refreshChat();
+};
+$('chatBtn').onclick = () => { conv = null; open('chatModal'); refreshChat(); };
+$('chatBack').onclick = () => { conv = null; renderChat(); };
+$('chatForm').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('chatInput').value.trim(); if (!t || !conv || !ready()) return;
+  try {
+    await addDoc(FB.collection(db, 'messages'), { ...conv, senderId: uid, name: user?.username || 'ผู้เยี่ยมชม', text: t, at: Date.now() });
+    $('chatInput').value = '';
+  } catch (err) { console.error(err); toast('ส่งข้อความไม่สำเร็จ', 'error'); }
+};
+$('ordersBtn').addEventListener('click', renderSellerOrders);
+$('loginForm').addEventListener('submit', () => { try { Notification.requestPermission() } catch {} setTimeout(subscribe, 0) });
+document.addEventListener('click', async e => {
+  const t = s => e.target.closest(s);
+  const th = t('[data-thread]');
+  if (th) { const m = [...msgMap.values()].find(x => x.threadId === th.dataset.thread); if (m) { conv = { threadId: m.threadId, productId: m.productId, productTitle: m.productTitle, sellerKey: m.sellerKey, buyerId: m.buyerId }; refreshChat(); } }
+  const ak = t('[data-oack]');
+  if (ak && ready()) { try { await updateDoc(doc(db, 'orders', ak.dataset.oack), { status: 'ack' }); toast('รับออเดอร์แล้ว') } catch { toast('ไม่สำเร็จ', 'error') } }
+  if (t('#logout')) setTimeout(subscribe, 0);
+});
+
 // ---------- เชื่อม Firebase ทีหลัง (ถ้าล้มเหลวหน้าเว็บยังใช้งานได้) ----------
 (async () => {
   try {
@@ -475,6 +607,7 @@ renderUser(); renderOrders(); updateCart(); priceLbl(); render();
       appId: "1:9057013617:web:d9989ad2c54959280b0d0"
     }));
     col = F.collection(db, "products");
+    FB = F; subscribe();
     F.onSnapshot(col, snap => {
       products = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       render();
