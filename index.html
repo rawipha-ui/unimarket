@@ -325,7 +325,15 @@ async function sendSlip() {
     close('payModal'); toast('แนบสลิปแล้ว รอผู้ขายตรวจสอบ');
   } catch { toast('ไม่สำเร็จ', 'error') }
 }
-async function setSt(st, id) { try { await updateDoc(doc(db, 'orders', id), { status: st }); toast('อัปเดตสถานะแล้ว') } catch { toast('ไม่สำเร็จ', 'error') } }
+async function setSt(st, id) {
+  const extra = {};
+  if (st === 'shipped') {
+    const t = await ask('เลขพัสดุ (ใส่ชื่อขนส่งด้วยได้ เช่น Kerry TH123456 / ไม่มีให้เว้นว่าง)');
+    if (t === null) return;
+    extra.track = t;
+  }
+  try { await updateDoc(doc(db, 'orders', id), { status: st, ...extra }); toast('อัปเดตสถานะแล้ว') } catch { toast('ไม่สำเร็จ', 'error') }
+}
 async function rate(id) {
   const o = orders.find(x => x.id === id);
   const n = +(await ask('ให้คะแนนผู้ขาย 1-5'));
@@ -537,6 +545,15 @@ async function checkout() {
   const items = cartItems(); if (!items.length) return toast('ตะกร้าว่างเปล่า', 'error');
   if (!user || !uid) { toast('กรุณาเข้าสู่ระบบก่อนสั่งซื้อ เพื่อให้ผู้ขายติดต่อกลับได้', 'error'); return open('loginModal'); }
   if (!ready()) return;
+  let addr = 'นัดรับ';
+  if (items.some(p => p.deliveryType !== 'pickup')) {
+    const pr = ask('ที่อยู่จัดส่ง (ชื่อ-ที่อยู่-เบอร์โทร) หรือพิมพ์ "นัดรับ"');
+    $('askIn').value = ls('um_addr', '');
+    addr = await pr;
+    if (addr === null) return;
+    if (!addr) return toast('กรุณากรอกที่อยู่จัดส่ง', 'error');
+    save('um_addr', addr);
+  }
   const btn = $('checkout'); btn.disabled = true;
   try {
     const groups = {};
@@ -545,7 +562,7 @@ async function checkout() {
       sellerId: k, buyerId: uid, buyerName: user.username, buyerContact: user.contact,
       items: arr.map(p => ({ id: p.id, title: p.title, price: p.price })),
       total: arr.reduce((s, p) => s + p.price + (p.ship || 0), 0), ship: arr.reduce((s, p) => s + (p.ship || 0), 0),
-      pp: arr[0].pp || '', status: 'new', at: Date.now()
+      pp: arr[0].pp || '', addr, track: '', status: 'new', at: Date.now()
     })));
     cart = []; updateCart();
     $('cart').classList.add('translate-x-full');
@@ -564,6 +581,8 @@ function renderOrders() {
     return '<div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-2"><div class="flex justify-between"><b>#' + esc(String(o.id).slice(0, 6)) + ' <span class="font-normal text-slate-400">' + esc(o.date) + '</span></b><span class="text-cyan-500 font-bold">' + esc(ST[o.status] || o.status) + '</span></div>'
       + o.items.map(i => '<div class="flex justify-between"><span class="line-clamp-1">' + esc(i.title) + '</span><b>' + baht(i.price) + '</b></div>').join('')
       + (o.ship ? '<div class="flex justify-between"><span>ค่าส่ง</span><b>' + baht(o.ship) + '</b></div>' : '')
+      + (o.addr ? '<div class="text-slate-500"><i class="fa-solid fa-location-dot"></i> ' + esc(o.addr) + '</div>' : '')
+      + (o.track ? '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> เลขพัสดุ: ' + esc(o.track) + '</div>' : '')
       + '<div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b><span class="flex gap-2">' + b + '<button data-receipt="' + e + '" class="px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl font-bold">ใบเสร็จ</button></span></div></div>';
   }).join('') : '<p class="text-center text-xs text-slate-400 py-10">ยังไม่มีคำสั่งซื้อ</p>';
 }
@@ -584,6 +603,8 @@ function renderSellerOrders() {
       : o.status === 'paid' ? obtn('bg-cyan-600 text-white', 'data-st="shipped" data-oid="' + e + '"', 'จัดส่งแล้ว') : '';
     return '<div class="bg-emerald-50 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 text-xs space-y-1"><div class="flex justify-between"><b>' + esc(o.buyerName) + ' · ' + esc(o.buyerContact) + '</b><span class="font-bold text-emerald-500">' + esc(ST[o.status] || o.status) + '</span></div>'
       + o.items.map(i => '<div class="flex justify-between"><span class="line-clamp-1">' + esc(i.title) + '</span><b>' + baht(i.price) + '</b></div>').join('')
+      + (o.addr ? '<div class="text-slate-500"><i class="fa-solid fa-location-dot"></i> ' + esc(o.addr) + '</div>' : '')
+      + (o.track ? '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> เลขพัสดุ: ' + esc(o.track) + '</div>' : '')
       + (o.slip ? '<a target="_blank" rel="noopener" href="' + esc(safeImg(o.slip)) + '" class="text-cyan-500 underline">ดูสลิป</a>' : '')
       + '<div class="flex justify-between items-center pt-1"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b>' + a + '</div></div>';
   }).join('') : '';
