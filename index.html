@@ -319,9 +319,7 @@ function openPay(id) {
 async function sendSlip() {
   const f = $('slipF').files[0]; if (!f || !pay) return toast('เลือกรูปสลิปก่อน', 'error');
   try {
-    const r = S.ref(storage, 'slips/' + uid + '/' + pay.id + '.jpg');
-    await S.uploadBytes(r, await toBlob(f));
-    await updateDoc(doc(db, 'orders', pay.id), { slip: await S.getDownloadURL(r), status: 'paid' });
+    await updateDoc(doc(db, 'orders', pay.id), { slip: await shrink(f), status: 'paid' });
     close('payModal'); toast('แนบสลิปแล้ว รอผู้ขายตรวจสอบ');
   } catch { toast('ไม่สำเร็จ', 'error') }
 }
@@ -452,10 +450,10 @@ function openSell(p = null) {
 const shrink = f => new Promise((res, rej) => {
   const i = new Image(), u = URL.createObjectURL(f);
   i.onload = () => {
-    const k = Math.min(1, 800 / Math.max(i.width, i.height)), c = document.createElement('canvas');
+    const k = Math.min(1, 700 / Math.max(i.width, i.height)), c = document.createElement('canvas');
     c.width = i.width * k; c.height = i.height * k;
     c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .7));
+    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .65));
   };
   i.onerror = rej; i.src = u;
 });
@@ -479,7 +477,8 @@ $('sellForm').onsubmit = async e => {
       pp: $('fPP').value.trim(), seller: $('fSeller').value.trim(), contact: $('fContact').value.trim(), desc: $('fDesc').value.trim()
     };
     const url = $('fUrl').value.trim();
-    const images = picked.length ? await upload(picked) : url ? [url] : null;
+    const images = newImgs.length ? newImgs : url ? [url] : null;
+    if (images && images.join('').length > 900000) { toast('รูปรวมกันใหญ่เกินไป ลองลดจำนวนรูป', 'error'); btn.disabled = false; return; }
     if (editing) {
       if (images) data.images = images;
       await updateDoc(doc(db, 'products', editing.id), data);
@@ -605,7 +604,7 @@ function renderSellerOrders() {
       + o.items.map(i => '<div class="flex justify-between"><span class="line-clamp-1">' + esc(i.title) + '</span><b>' + baht(i.price) + '</b></div>').join('')
       + (o.addr ? '<div class="text-slate-500"><i class="fa-solid fa-location-dot"></i> ' + esc(o.addr) + '</div>' : '')
       + (o.track ? '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> เลขพัสดุ: ' + esc(o.track) + '</div>' : '')
-      + (o.slip ? '<a target="_blank" rel="noopener" href="' + esc(safeImg(o.slip)) + '" class="text-cyan-500 underline">ดูสลิป</a>' : '')
+      + (o.slip ? '<div class="text-cyan-500 font-bold">สลิปการโอน</div><img src="' + esc(safeImg(o.slip)) + '" class="max-h-56 rounded-xl border border-slate-200 dark:border-slate-800" alt="สลิป">' : '')
       + '<div class="flex justify-between items-center pt-1"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b>' + a + '</div></div>';
   }).join('') : '';
 }
