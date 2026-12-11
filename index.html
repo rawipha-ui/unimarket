@@ -198,6 +198,7 @@
 
 <!-- Pay / Admin / Ask -->
 <div id="payModal" class="modal"><div role="dialog" aria-modal="true" class="card rounded-3xl max-w-sm w-full p-6 text-center space-y-3"><h3 class="font-black">ชำระเงินผ่าน PromptPay</h3><p id="payAmt" class="text-2xl font-black gt"></p><div id="qr" class="flex justify-center bg-white p-2 rounded-xl text-xs text-slate-500"></div><input id="slipF" type="file" accept="image/*" class="text-xs w-full"><div class="flex gap-2"><button data-close class="flex-1 py-2 card rounded-xl">ปิด</button><button id="slipGo" class="btn flex-1 py-2">ส่งสลิป</button></div></div></div>
+<div id="shipModal" class="modal"><div role="dialog" aria-modal="true" class="card rounded-3xl max-w-sm w-full p-6 space-y-3"><h3 class="font-black">ข้อมูลการจัดส่ง</h3><div><label class="lbl">ขนส่ง</label><select id="shCar" class="inp"></select></div><div><label class="lbl">เลขพัสดุ (ไม่บังคับ)</label><input id="shNo" class="inp" maxlength="40"></div><div class="flex gap-2"><button data-close class="flex-1 py-2 card rounded-xl">ยกเลิก</button><button id="shGo" class="btn flex-1 py-2">ยืนยันจัดส่งแล้ว</button></div></div></div>
 <div id="adminModal" class="modal"><div role="dialog" aria-modal="true" class="card rounded-3xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto"><div class="flex justify-between mb-3"><h3 class="font-black">แอดมิน: รายงาน</h3><button data-close aria-label="ปิด">✕</button></div><div id="admList" class="space-y-2 text-xs"></div></div></div>
 <div id="askModal" class="modal"><div role="dialog" aria-modal="true" class="card rounded-3xl max-w-sm w-full p-6"><p id="askQ" class="font-bold mb-3"></p><input id="askIn" class="inp mb-3"><div class="flex gap-2"><button id="askNo" class="flex-1 py-2 card rounded-xl">ยกเลิก</button><button id="askOk" class="btn flex-1 py-2">ตกลง</button></div></div></div>
 
@@ -262,7 +263,23 @@ const ppPay = (id, amt) => {
   return s + crc(s);
 };
 
-const ST = { new: 'รอผู้ขายรับ', ack: 'รอชำระเงิน', paid: 'ชำระแล้ว รอจัดส่ง', shipped: 'จัดส่งแล้ว', done: 'เสร็จสิ้น' };
+const ST = { new: 'รอผู้ขายรับ', ack: 'รอชำระเงิน', paid: 'ชำระแล้ว รอจัดส่ง', shipped: 'จัดส่งแล้ว', done: 'เสร็จสิ้น', cancelled: 'ยกเลิกแล้ว' };
+const CARRIERS = {
+  'ไปรษณีย์ไทย': n => 'https://track.thailandpost.co.th/?trackNumber=' + encodeURIComponent(n),
+  'Kerry Express': n => 'https://th.kerryexpress.com/th/track/?track=' + encodeURIComponent(n),
+  'Flash Express': n => 'https://www.flashexpress.com/fle/tracking?se=' + encodeURIComponent(n),
+  'J&T Express': () => 'https://www.jtexpress.co.th/',
+  'อื่น ๆ': null
+};
+const trackHtml = o => {
+  if (!o.track && !o.carrier) return '';
+  const f = CARRIERS[o.carrier], link = f && o.track ? f(o.track) : '';
+  return '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> ' + esc(o.carrier || 'ขนส่ง') + (o.track ? ' · ' + esc(o.track) : '')
+    + (link ? ' <a target="_blank" rel="noopener" href="' + esc(link) + '" class="underline">ติดตามพัสดุ ↗</a>' : '') + '</div>';
+};
+const noteHtml = o =>
+  (o.problem ? '<div class="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"><b>⚠️ ผู้ซื้อแจ้งปัญหา:</b> ' + esc(o.problem) + '</div>' : '')
+  + (o.status === 'cancelled' ? '<div class="text-rose-500">ยกเลิกโดย' + (o.cancelBy === 'seller' ? 'ผู้ขาย' : 'ผู้ซื้อ') + (o.cancelWhy ? ': ' + esc(o.cancelWhy) : '') + '</div>' : '');
 const obtn = (c, a, t) => '<button ' + a + ' class="px-3 py-1 rounded-xl font-bold ' + c + '">' + t + '</button>';
 
 // ---------- state ----------
@@ -323,14 +340,44 @@ async function sendSlip() {
     close('payModal'); toast('แนบสลิปแล้ว รอผู้ขายตรวจสอบ');
   } catch { toast('ไม่สำเร็จ', 'error') }
 }
+let shipFor = null;
 async function setSt(st, id) {
-  const extra = {};
   if (st === 'shipped') {
-    const t = await ask('เลขพัสดุ (ใส่ชื่อขนส่งด้วยได้ เช่น Kerry TH123456 / ไม่มีให้เว้นว่าง)');
-    if (t === null) return;
-    extra.track = t;
+    shipFor = id;
+    $('shCar').innerHTML = Object.keys(CARRIERS).map(c => '<option>' + esc(c) + '</option>').join('');
+    $('shNo').value = ''; open('shipModal'); return;
   }
-  try { await updateDoc(doc(db, 'orders', id), { status: st, ...extra }); toast('อัปเดตสถานะแล้ว') } catch { toast('ไม่สำเร็จ', 'error') }
+  try { await updateDoc(doc(db, 'orders', id), { status: st }); toast('อัปเดตสถานะแล้ว') } catch { toast('ไม่สำเร็จ', 'error') }
+}
+async function confirmShip() {
+  if (!shipFor || !ready()) return;
+  try {
+    await updateDoc(doc(db, 'orders', shipFor), { status: 'shipped', carrier: $('shCar').value, track: $('shNo').value.trim() });
+    close('shipModal'); toast('บันทึกการจัดส่งแล้ว');
+  } catch { toast('ไม่สำเร็จ', 'error') }
+}
+async function restoreStock(o) {
+  for (const i of o?.items || []) {
+    const p = byId(i.id); if (!p || p.ownerId !== uid) continue;
+    await updateDoc(doc(db, 'products', p.id), { qty: (p.qty ?? 0) + 1, isSold: false });
+  }
+}
+async function cancelOrder(id) {
+  if (!ready()) return;
+  const mine = sOrders.find(x => x.id === id);
+  const o = mine || orders.find(x => x.id === id); if (!o) return;
+  if (mine && mine.status === 'paid' && !(await ask('ออเดอร์นี้ชำระเงินแล้ว ถ้ายกเลิกต้องคืนเงินให้ผู้ซื้อเอง ดำเนินการต่อ?', false))) return;
+  const why = await ask('เหตุผลที่ยกเลิก (ไม่บังคับ)'); if (why === null) return;
+  try {
+    await updateDoc(doc(db, 'orders', id), { status: 'cancelled', cancelBy: mine ? 'seller' : 'buyer', cancelWhy: why });
+    if (mine && (mine.status === 'ack' || mine.status === 'paid')) await restoreStock(mine);
+    toast('ยกเลิกออเดอร์แล้ว', 'info');
+  } catch { toast('ไม่สำเร็จ', 'error') }
+}
+async function reportProblem(id) {
+  if (!ready()) return;
+  const why = await ask('อธิบายปัญหา (เช่น ยังไม่ได้รับของ / สินค้าไม่ตรงปก)'); if (!why) return;
+  try { await updateDoc(doc(db, 'orders', id), { problem: why, problemAt: Date.now() }); toast('แจ้งปัญหาถึงผู้ขายแล้ว ลองคุยกันทางแชตด้วยนะ', 'info') } catch { toast('ไม่สำเร็จ', 'error') }
 }
 async function rate(id) {
   const o = orders.find(x => x.id === id);
@@ -577,12 +624,14 @@ function renderOrders() {
     const b = o.status === 'ack' ? obtn('bg-fuchsia-600 text-white', 'data-pay="' + e + '"', 'จ่ายเงิน / แนบสลิป')
       : o.status === 'shipped' ? obtn('bg-emerald-600 text-white', 'data-st="done" data-oid="' + e + '"', 'รับของแล้ว')
       : o.status === 'done' ? obtn('bg-amber-500 text-white', 'data-rate="' + e + '"', 'ให้คะแนน') : '';
+    const x = o.status === 'new' ? obtn('bg-slate-200 dark:bg-slate-800 text-rose-500', 'data-cancel="' + e + '"', 'ยกเลิก')
+      : (o.status === 'paid' || o.status === 'shipped') && !o.problem ? obtn('bg-slate-200 dark:bg-slate-800 text-amber-600', 'data-problem="' + e + '"', 'แจ้งปัญหา') : '';
     return '<div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-2"><div class="flex justify-between"><b>#' + esc(String(o.id).slice(0, 6)) + ' <span class="font-normal text-slate-400">' + esc(o.date) + '</span></b><span class="text-cyan-500 font-bold">' + esc(ST[o.status] || o.status) + '</span></div>'
       + o.items.map(i => '<div class="flex justify-between"><span class="line-clamp-1">' + esc(i.title) + '</span><b>' + baht(i.price) + '</b></div>').join('')
       + (o.ship ? '<div class="flex justify-between"><span>ค่าส่ง</span><b>' + baht(o.ship) + '</b></div>' : '')
       + (o.addr ? '<div class="text-slate-500"><i class="fa-solid fa-location-dot"></i> ' + esc(o.addr) + '</div>' : '')
-      + (o.track ? '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> เลขพัสดุ: ' + esc(o.track) + '</div>' : '')
-      + '<div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b><span class="flex gap-2">' + b + '<button data-receipt="' + e + '" class="px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl font-bold">ใบเสร็จ</button></span></div></div>';
+      + trackHtml(o) + noteHtml(o)
+      + '<div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b><span class="flex gap-2">' + b + x + '<button data-receipt="' + e + '" class="px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl font-bold">ใบเสร็จ</button></span></div></div>';
   }).join('') : '<p class="text-center text-xs text-slate-400 py-10">ยังไม่มีคำสั่งซื้อ</p>';
 }
 
@@ -600,12 +649,13 @@ function renderSellerOrders() {
     const e = esc(o.id);
     const a = o.status === 'new' ? obtn('bg-emerald-600 text-white', 'data-oack="' + e + '"', 'รับออเดอร์')
       : o.status === 'paid' ? obtn('bg-cyan-600 text-white', 'data-st="shipped" data-oid="' + e + '"', 'จัดส่งแล้ว') : '';
+    const c = ['new', 'ack', 'paid'].includes(o.status) ? obtn('bg-slate-200 dark:bg-slate-800 text-rose-500', 'data-cancel="' + e + '"', 'ยกเลิก') : '';
     return '<div class="bg-emerald-50 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 text-xs space-y-1"><div class="flex justify-between"><b>' + esc(o.buyerName) + ' · ' + esc(o.buyerContact) + '</b><span class="font-bold text-emerald-500">' + esc(ST[o.status] || o.status) + '</span></div>'
       + o.items.map(i => '<div class="flex justify-between"><span class="line-clamp-1">' + esc(i.title) + '</span><b>' + baht(i.price) + '</b></div>').join('')
       + (o.addr ? '<div class="text-slate-500"><i class="fa-solid fa-location-dot"></i> ' + esc(o.addr) + '</div>' : '')
-      + (o.track ? '<div class="text-cyan-500 font-bold"><i class="fa-solid fa-truck"></i> เลขพัสดุ: ' + esc(o.track) + '</div>' : '')
+      + trackHtml(o) + noteHtml(o)
       + (o.slip ? '<div class="text-cyan-500 font-bold">สลิปการโอน</div><img src="' + esc(safeImg(o.slip)) + '" class="max-h-56 rounded-xl border border-slate-200 dark:border-slate-800" alt="สลิป">' : '')
-      + '<div class="flex justify-between items-center pt-1"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b>' + a + '</div></div>';
+      + '<div class="flex justify-between items-center pt-1"><b class="text-fuchsia-500">รวม ' + baht(o.total) + '</b><span class="flex gap-2">' + a + c + '</span></div></div>';
   }).join('') : '';
 }
 
@@ -735,6 +785,8 @@ document.addEventListener('click', async e => {
   if (g('[data-pay]')) return openPay(g('[data-pay]').dataset.pay);
   if (g('[data-rate]')) return rate(g('[data-rate]').dataset.rate);
   if (g('[data-st]')) return setSt(g('[data-st]').dataset.st, g('[data-st]').dataset.oid);
+  if (g('[data-cancel]')) return cancelOrder(g('[data-cancel]').dataset.cancel);
+  if (g('[data-problem]')) return reportProblem(g('[data-problem]').dataset.problem);
   if (g('#moreBtn')) { lim += 24; return startProducts(); }
   if (g('#adminBtn')) return openAdmin();
   if (g('[data-adm]')) return admAct(g('[data-adm]').dataset.adm, g('[data-adm]').dataset.rid, g('[data-adm]').dataset.pid);
@@ -751,6 +803,7 @@ $('cartClose').onclick = () => $('cart').classList.add('translate-x-full');
 $('checkout').onclick = checkout;
 $('fDel').onchange = togglePick;
 $('slipGo').onclick = sendSlip;
+$('shGo').onclick = confirmShip;
 $('addCart').onclick = () => {
   if (!active || active.isSold) return;
   if (cart.includes(active.id)) toast('สินค้านี้อยู่ในตะกร้าแล้ว', 'info');
