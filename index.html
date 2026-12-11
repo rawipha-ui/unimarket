@@ -69,6 +69,7 @@
         <input type="range" id="price" min="0" max="50000" step="500" value="50000" class="w-24 accent-fuchsia-500">
         <b id="priceLbl" class="text-fuchsia-500 min-w-[60px]">ไม่จำกัด</b></label>
       <select id="fltCond" class="card px-3 py-2 rounded-2xl font-semibold outline-none"><option value="">ทุกสภาพ</option><option>มือหนึ่ง</option><option>มือสอง</option></select>
+      <select id="fltProv" class="card px-3 py-2 rounded-2xl font-semibold outline-none max-w-[9rem]"></select>
       <label class="card px-3 py-2 rounded-2xl font-semibold"><input type="checkbox" id="fltStock"> ยังมีของ</label>
       <select id="sort" class="card px-3 py-2 rounded-2xl font-semibold outline-none">
         <option value="new">มาใหม่ล่าสุด</option><option value="asc">ราคาต่ำ → สูง</option><option value="desc">ราคาสูง → ต่ำ</option>
@@ -106,6 +107,7 @@
     </div>
     <div><label class="lbl">การจัดส่ง / นัดรับ *</label><select id="fDel" class="inp"><option value="delivery">จัดส่งพัสดุ</option><option value="pickup">นัดรับเท่านั้น</option><option value="both">ได้ทั้งสองแบบ</option></select></div>
     <div id="pickBox" class="hidden"><label class="lbl">จุดนัดรับ</label><input id="fPick" maxlength="80" class="inp"></div>
+    <div><label class="lbl">จังหวัดที่สินค้าอยู่ *</label><select id="fProv" required class="inp"></select></div>
     <div class="grid grid-cols-3 gap-3">
       <div><label class="lbl">สภาพ</label><select id="fCond" class="inp"><option>มือสอง</option><option>มือหนึ่ง</option></select></div>
       <div><label class="lbl">จำนวน</label><input id="fQty" type="number" min="1" value="1" class="inp"></div>
@@ -289,6 +291,9 @@ let cat = 'ทั้งหมด', wishOnly = false, shopId = null, shopInfo = '
 let msgMap = new Map(), sOrders = [], unsubs = [], conv = null, seen = ls('um_seen', {});
 const CATS = ['ทั้งหมด', 'ไอที', 'แฟชั่น', 'หนังสือ', 'ของใช้ทั่วไป'];
 const byId = id => products.find(p => p.id === id);
+const PROVS = ['กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท','ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม','นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์','ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์','แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง','ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ','สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย','หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'];
+$('fProv').innerHTML = '<option value="">เลือกจังหวัด</option>' + PROVS.map(v => '<option>' + v + '</option>').join('');
+$('fltProv').innerHTML = '<option value="">ทุกจังหวัด</option>' + PROVS.map(v => '<option>' + v + '</option>').join('');
 
 // ---------- comments ----------
 const drawCmts = () => {
@@ -418,8 +423,8 @@ function render() {
   const list = products.filter(p =>
     (cat === 'ทั้งหมด' || p.category === cat) && p.price <= max &&
     (!wishOnly || wish.includes(p.id)) && (!shopId || p.ownerId === shopId) &&
-    (!$('fltCond').value || p.cond === $('fltCond').value) && (!$('fltStock').checked || !p.isSold) &&
-    (!q || [p.title, p.desc, p.seller, p.category].some(v => (v || '').toLowerCase().includes(q))));
+    (!$('fltCond').value || p.cond === $('fltCond').value) && (!$('fltProv').value || p.province === $('fltProv').value) && (!$('fltStock').checked || !p.isSold) &&
+    (!q || [p.title, p.desc, p.seller, p.category, p.province].some(v => (v || '').toLowerCase().includes(q))));
   const s = $('sort').value;
   list.sort(s === 'asc' ? (a, b) => a.price - b.price : s === 'desc' ? (a, b) => b.price - a.price : (a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('title').textContent = q ? `ผลการค้นหา: "${$('search').value || $('searchM').value}"`
@@ -434,7 +439,7 @@ function render() {
         <span class="absolute top-3 left-3 text-[10px] font-black bg-white/90 dark:bg-slate-950/80 text-fuchsia-500 px-3 py-1 rounded-full">${esc(p.category)}</span>
         ${p.isSold ? '<span class="absolute inset-0 bg-slate-950/60 flex items-center justify-center text-white font-black text-sm">SOLD OUT</span>' : ''}
       </div>
-      <div class="p-4"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-store"></i> ${esc(p.seller || 'ร้านค้า')}</span>
+      <div class="p-4"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-store"></i> ${esc(p.seller || 'ร้านค้า')}</span>${p.province ? `<span class="text-[10px] font-bold text-slate-400 float-right"><i class="fa-solid fa-location-dot"></i> ${esc(p.province)}</span>` : ''}
         <h4 class="font-bold text-sm line-clamp-1">${esc(p.title)}</h4>
         <p class="text-fuchsia-500 font-black text-lg mt-1">${baht(p.price)}</p></div>
     </div>`).join('')
@@ -453,7 +458,7 @@ function fillModal() {
   $('mCat').textContent = p.category || '';
   $('mTitle').textContent = p.title;
   $('mPrice').textContent = baht(p.price);
-  $('mDel').textContent = ({pickup:'นัดรับสินค้า', both:'จัดส่งและนัดรับได้'}[p.deliveryType] || 'จัดส่งพัสดุ')
+  $('mDel').textContent = (p.province ? '📍 ' + p.province + ' · ' : '') + ({pickup:'นัดรับสินค้า', both:'จัดส่งและนัดรับได้'}[p.deliveryType] || 'จัดส่งพัสดุ')
     + (p.pickupLocation && p.deliveryType !== 'delivery' ? ` · ${p.pickupLocation}` : '')
     + ' · ' + (p.cond ? p.cond + ' · ' : '') + 'เหลือ ' + (p.qty ?? 1) + ' ชิ้น' + (p.ship ? ' · ค่าส่ง ' + baht(p.ship) : '');
   $('mDesc').textContent = p.desc || 'ไม่มีรายละเอียดเพิ่มเติม';
@@ -486,7 +491,7 @@ function openSell(p = null) {
   if (p) {
     $('fTitle').value = p.title; $('fPrice').value = p.price; $('fCat').value = p.category; $('fDel').value = p.deliveryType || 'delivery';
     $('fPick').value = p.pickupLocation || ''; $('fDesc').value = p.desc || ''; $('fCond').value = p.cond || 'มือสอง';
-    $('fQty').value = p.qty ?? 1; $('fShip').value = p.ship || 0; $('fPP').value = p.pp || '';
+    $('fProv').value = p.province || ''; $('fQty').value = p.qty ?? 1; $('fShip').value = p.ship || 0; $('fPP').value = p.pp || '';
   }
   picked = [];
   $('sellTitle').textContent = p ? '✏️ แก้ไขสินค้า' : 'ลงขายสินค้าใหม่';
@@ -520,7 +525,7 @@ $('sellForm').onsubmit = async e => {
     const data = {
       title: $('fTitle').value.trim(), price: Math.max(0, +$('fPrice').value || 0), category: $('fCat').value,
       deliveryType: $('fDel').value, pickupLocation: $('fPick').value.trim(),
-      cond: $('fCond').value, qty: Math.max(1, +$('fQty').value || 1), ship: Math.max(0, +$('fShip').value || 0),
+      province: $('fProv').value, cond: $('fCond').value, qty: Math.max(1, +$('fQty').value || 1), ship: Math.max(0, +$('fShip').value || 0),
       pp: $('fPP').value.trim(), seller: $('fSeller').value.trim(), contact: $('fContact').value.trim(), desc: $('fDesc').value.trim()
     };
     const url = $('fUrl').value.trim();
@@ -793,7 +798,7 @@ document.addEventListener('click', async e => {
 });
 
 const priceLbl = () => $('priceLbl').textContent = +$('price').value >= 50000 ? 'ไม่จำกัด' : baht($('price').value);
-$('logo').onclick = () => { shopId = null; shopInfo = ''; cat = 'ทั้งหมด'; wishOnly = false; $('search').value = $('searchM').value = ''; $('price').value = 50000; $('sort').value = 'new'; $('fltCond').value = ''; $('fltStock').checked = false; priceLbl(); render() };
+$('logo').onclick = () => { shopId = null; shopInfo = ''; cat = 'ทั้งหมด'; wishOnly = false; $('search').value = $('searchM').value = ''; $('price').value = 50000; $('sort').value = 'new'; $('fltCond').value = ''; $('fltProv').value = ''; $('fltStock').checked = false; priceLbl(); render() };
 $('themeBtn').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
 $('wishBtn').onclick = () => { wishOnly = !wishOnly; render() };
 $('sellBtn').onclick = () => openSell();
@@ -821,7 +826,7 @@ $('loginForm').onsubmit = async e => {
   } catch { toast('เข้าสู่ระบบไม่สำเร็จ', 'error') }
 };
 $('price').oninput = () => { priceLbl(); render() };
-$('sort').onchange = $('fltCond').onchange = $('fltStock').onchange = render;
+$('sort').onchange = $('fltCond').onchange = $('fltProv').onchange = $('fltStock').onchange = render;
 $('search').oninput = deb(() => { $('searchM').value = $('search').value; render() });
 $('searchM').oninput = deb(() => { $('search').value = $('searchM').value; render() });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => close(m.id)) });
