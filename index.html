@@ -667,6 +667,7 @@ $('chatShop').onclick = () => {
   if (!active) return;
   if (!uid) { close('productModal'); return open('loginModal'); }
   const sk = active.ownerId;
+  if (!sk) { conv = null; return toast('สินค้านี้เป็นโพสต์เก่า ยังไม่มีบัญชีเจ้าของ แชตไม่ได้ ติดต่อผู้ขายทางช่องทางติดต่อแทน', 'info'); }
   conv = uid === sk ? null : { threadId: active.id + '_' + uid, productId: active.id, productTitle: active.title, sellerId: sk, buyerId: uid };
   if (!conv) toast('นี่คือสินค้าของคุณ แสดงข้อความทั้งหมดแทน', 'info');
   close('productModal'); open('chatModal'); refreshChat();
