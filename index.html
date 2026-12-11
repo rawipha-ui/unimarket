@@ -783,7 +783,7 @@ renderUser(); renderOrders(); updateCart(); priceLbl(); render();
     });
     startProducts = () => {
       pUnsub?.();
-      pUnsub = F.onSnapshot(F.query(col, F.orderBy('createdAt', 'desc'), F.limit(lim)), snap => {
+      pUnsub = F.onSnapshot(F.query(col, F.limit(lim)), snap => {
         products = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         render();
         if (active) { active = byId(active.id); active ? fillModal() : close('productModal') }
